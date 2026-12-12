@@ -1,301 +1,247 @@
 # Mortgage Credit-Risk Model Reliability Under Changing Borrower Populations
 
-MS Data Science Capstone Project  
-Status updated: 21 October 2026
+**MS Data Science Capstone Project**  
+**Status:** Research completed through Notebook 21 | Updated 12 December 2026
 
-## Project Overview
+## Project overview
 
-Mortgage credit-risk models are developed using historical borrower and loan
-data, but the populations on which they operate change over time. Population
-drift can be detected before reliable credit outcomes become observable.
-However, drift alone does not establish that a model has deteriorated, and
-observed deterioration does not establish that retraining will improve its
-performance on later loans.
+Mortgage credit-risk models are trained on historical loan data, but borrower characteristics, loan products and lending conditions change over time. A model may continue to rank borrowers reasonably well while its predicted default probabilities become less reliable.
 
-This project develops and evaluates a practical framework for relating early,
-unlabeled population changes to subsequent model reliability and for assessing
-whether retraining produces meaningful improvement. Freddie Mac is the primary
-study; Fannie Mae provides the planned independent external evaluation.
+This project examines whether changes in borrower populations are associated with later deterioration in model reliability, whether drift measures can provide early warnings, and whether updating a model with more recent eligible training data improves its reliability.
 
-The submitted Project Overview Statement (POS) anchors the research question,
-objectives and scope.
+Freddie Mac is the primary study. Fannie Mae is used to assess how the monitoring and retraining framework transfers to a separate mortgage dataset.
 
-## Central Research Question
+## Research questions
 
-Can early, unlabeled drift signals identify population changes that will later
-result in meaningful model degradation, and can those signals support
-evidence-based retraining decisions?
+1. How does borrower-population drift evolve after model development?
+2. Does population drift consistently indicate deterioration in discrimination or probability reliability?
+3. Can observable population changes provide useful candidate warnings before credit outcomes mature?
+4. Does retraining with additional historically eligible loans improve reliability on later loans?
+5. Can the framework be applied to compatible Fannie Mae data, and are the broad findings consistent?
 
-## Research Scope and Objectives
+The contribution is an empirical monitoring and retraining evaluation framework, not a new drift statistic or a production-ready automatic retraining trigger. Direct identification of concept drift is outside the scope.
 
-1. Develop XGBoost as the primary mortgage credit-risk model and Logistic
-   Regression as the secondary comparison, using the 2015–2017 Freddie Mac
-   cohorts, the same predictors and the same 24-month target.
-2. Measure population drift across the 2018–2023 cohorts relative to the
-   2015–2017 development population.
-3. Evaluate whether drift is associated with subsequent deterioration in
-   discrimination and calibration.
-4. Investigate signals available before corresponding outcomes are known.
-   When meaningful deterioration is observed in XGBoost, compare the frozen
-   model with a retrained model to assess improvement.
-5. Evaluate whether the main findings are consistent in compatible Fannie Mae
-   data.
+## Data and experimental design
 
-The focus is borrower-population drift and model reliability. Direct
-identification of concept drift is outside the study's scope. A weak or
-inconsistent drift–degradation relationship is a valid research finding;
-an unevaluated objective must still be identified as pending.
+| Design element | Freddie Mac primary study | Fannie Mae multi-year study |
+|---|---|---|
+| Origination years | 2015–2023 | 2015–2023 |
+| Sampled originations | 450,000 (50,000 per year) | 450,000 (50,000 per year) |
+| Eligible modeling loans | 437,668 | 430,569 under primary eligibility |
+| Development period | 2015–2017 | 2015–2017 reference; also used for within-agency retraining baseline |
+| Out-of-time period | 2018–2023 | 2018–2023 |
+| Eligible out-of-time loans | 294,070 | 288,063 under primary eligibility |
+| Primary temporal unit | Half-year | Half-year |
+| Model families | Logistic Regression and XGBoost | Frozen Freddie-trained companion models; separate Fannie-trained XGBoost retraining experiment |
+| Predictors | 29 origination-time features | 22 harmonized primary predictors |
 
-## Data and Evaluation Design
+The target is a binary composite credit event within the first 24 months (first-payment-relative months 0–23): serious delinquency of 90 or more days or a qualifying adverse terminal credit event. The agency-specific outcome mappings are documented in the notebooks and are not assumed to be perfectly equivalent. Ineligible loans are excluded from model evaluation rather than assigned negative labels.
 
-### Freddie Mac
+Freddie Mac uses annual sample files. For Fannie Mae, Notebook 18D constructs deterministic annual samples from 40 quarterly acquisition archives covering 2015–2024, retaining loans acquired in their origination year or the following calendar year. The 2024 archives provide acquisition coverage; 2024 is not an additional origination-year evaluation cohort. Neither sample represents a complete mortgage-market census.
 
-- Source: Freddie Mac Single-Family Loan-Level Dataset annual samples.
-- Development: 2015–2017.
-- Internal model selection: fit candidates on 2015–2016 and evaluate on 2017;
-  refit the selected pipelines on 2015–2017 and freeze.
-- Out-of-time evaluation: 2018–2023.
-- Sampled originations: 450,000 loans across nine annual samples.
-- Validated eligible modeling dataset: 437,668 rows and 59 columns.
-- Predictors: 29 origination-time features.
-- Target: a fixed 24-month composite credit event, defined as 90+ day
-  delinquency or a qualifying adverse terminal credit event within the
-  target window.
-- Temporal unit: 12 half-year evaluation cohorts are primary; six annual
-  cohorts provide context and 24 quarterly cohorts provide sensitivity checks.
+The initial Fannie Mae 2018-Q1 external evaluation in Notebook 17 uses actual 2018-Q1 originations present in the available acquisition file (260,244 primary eligible loans). It is distinct from the later 50,000-per-year sampled analysis.
 
-Two population views are retained for drift measurement: all sampled
-originations and loans eligible for the modeling target. Each view has its
-own pooled 2015–2017 reference. Model reliability is measured only on eligible
-loans. Full-sample drift paired with eligible-loan reliability therefore
-retains a documented population mismatch.
+Two population views are retained for drift: all sampled originations and target-eligible loans, each with its own pooled 2015–2017 reference. Reliability is measured on eligible loans only. This distinction is important when interpreting full-sample drift alongside eligible-loan model performance.
 
-The sampled originations are not the entire Freddie Mac mortgage population.
+## Research workflow
 
-### Historical Timing
+```mermaid
+flowchart TD
+    A["Freddie Mac: data validation and target construction"] --> B["Feature engineering and temporal design"]
+    B --> C["Develop and freeze Logistic Regression and XGBoost"]
+    C --> D["Out-of-time reliability: 2018–2023"]
+    B --> E["Population drift against 2015–2017"]
+    D --> F["Drift–reliability linkage and candidate warnings"]
+    E --> F
+    F --> G["January 2023 retraining comparison"]
+    G --> H["Freddie Mac research synthesis"]
+    H --> I["Fannie Mae compatibility and harmonization"]
+    I --> J["Freddie-trained companion models and external reliability"]
+    J --> K["Multi-year Fannie drift and candidate warnings"]
+    K --> L["Within-Fannie retraining comparison"]
+```
 
-The frozen-model evaluation is retrospective. Complete 24-month outcomes for
-the 2015–2017 development cohorts were not all available at the beginning of
-2018. Notebook 12 examines model readiness, first reporting and outcome
-maturity using explicit timing proxies.
+### Notebook guide
 
-Reporting dates do not establish verified predictor publication dates.
-Retrospectively determined target eligibility also limits claims about
-population information available at historical decision dates.
+The numbered milestones include supporting notebooks that preserve diagnostic and validation work.
 
-### Fannie Mae
-
-Fannie Mae Single-Family Loan Performance Data will support the secondary
-external evaluation after the Freddie Mac methodology is fixed. Initial
-structural inspection of one 2018-Q1 file is complete; feature and target
-compatibility checks and external evaluation remain pending.
-
-Differences in field definitions, available features, populations and outcomes
-may restrict the analysis to comparable subsets.
-
-## Completed Work Through Notebook 12
-
-| Notebook | Purpose and completed work |
+| Notebook | Purpose |
 |---|---|
-| 01 — Data understanding | Inspected the 31 origination fields and monthly performance structure; investigated source definitions, sentinels and data-quality issues. |
-| 02 — 2015 ingestion | Established raw-preserving cleaning, ingestion and validation on the 2015 sample. |
-| 03 — Multi-year origination validation | Applied the reusable origination pipeline across 2015–2023 and documented disclosure and definition changes. |
-| 04 — Performance target development | Defined and checked the fixed 24-month composite credit-event target. |
-| 05 — Multi-year performance validation | Applied the target contract across years, with coverage, event-component and saved-output checks. |
-| 06 — Modeling dataset validation | Joined eligible targets to cleaned originations by source year and loan identifier; verified counts, uniqueness and label completeness. |
-| 07 — Feature engineering | Defined 29 origination-time predictors and development-fitted preprocessing; excluded identifiers, cohort metadata and post-origination audit fields from model inputs. |
-| 08 — Temporal granularity feasibility | Assessed cohort size and event support; selected half-year analysis with annual context and quarterly sensitivity. |
-| 09 — 2018 target-pattern diagnostic | Investigated the unusual 2018 target pattern and documented diagnostic checks. |
-| 10 — Baseline model development | Selected candidates using 2017, refitted on 2015–2017 and froze Logistic Regression and XGBoost pipelines with a model manifest. |
-| 11 — Frozen out-of-time reliability | Scored 2018–2023 and evaluated discrimination, probability accuracy and calibration, with half-year bootstrap intervals. |
-| 12 — Population drift and reliability | Measured drift, linked five selected signals to reliability, examined uncertainty and temporal sensitivity, audited information timing and evaluated exploratory candidate alerts. |
+| 01–02 | Understand Freddie Mac source data, inspect the 2015 sample, establish cleaning rules and explore borrower and loan characteristics. |
+| 03–05 | Validate 2015–2023 originations and monthly performance; develop and apply the fixed 24-month target. |
+| 06–07 | Construct the eligible modeling dataset and define the leakage-safe 29-predictor contract. |
+| 08–09 | Compare annual, half-year and quarterly event support; investigate the 2018 outcome pattern. |
+| 10 | Develop and freeze Logistic Regression and XGBoost baselines. |
+| 11 | Evaluate frozen models on 2018–2023 cohorts. |
+| 12 | Measure population drift, link drift to reliability, assess uncertainty and evaluate candidate early-warning rules. |
+| 13 | Audit historically eligible update populations and fit the first updated XGBoost model. |
+| 13B–13C | Compare frozen and updated models and diagnose prediction shifts and probability errors. |
+| 13D–13E | Evaluate the alternative retraining policy and synthesize the Freddie Mac retraining findings. |
+| 14, 14B–14G | Inspect Fannie Mae structure, timing, target and predictor compatibility; develop the harmonized feature specification. |
+| 15–15B | Construct the initial external dataset and compare population characteristics. |
+| 16 | Develop separate Freddie-trained companion models with shared predictors. |
+| 17 | Evaluate the initial external cohort and corresponding Freddie companion-model reliability. |
+| 18 and 18C–18D | Audit acquisition coverage, validate the revised schema and construct the consolidated multi-year Fannie Mae sample. |
+| 19 | Evaluate multi-year external reliability using the frozen 22-feature companion models. |
+| 20 | Measure external population drift and evaluate candidate early-warning rules. |
+| 21 | Audit update eligibility and compare Fannie-trained frozen and updated XGBoost models on 2023 loans. |
+| Freddie Audit Follow-up | Supplementary population inclusion, timing and target diagnostics. |
 
-Internal model selection rebuilds preprocessing using 2015–2016 only.
-Final frozen preprocessing and model pipelines use 2015–2017 only.
-No 2018–2023 outcomes enter baseline model selection.
+All notebooks are available in [notebooks/](notebooks/).
 
-The literature review, including the subsequent Rotalini paper review,
-informed the evaluation design. The contribution being developed is an
-empirical evaluation and decision framework; no new drift statistic is claimed.
+## Methods
 
-## Methods Implemented
+### Model development and reliability
 
-### Population Drift
+For the original Freddie models and the companion models, candidates are fitted using 2015–2016 data, selected on 2017 and refitted on 2015–2017 before freezing. Preprocessing is learned only from the relevant training population. Identifiers, cohort metadata and post-origination information are excluded from predictors. The baseline experiment does not use SMOTE, class weighting or probability recalibration.
 
-- **Numeric PSI:** development-reference decile bins, with duplicate cut points
-  removed and outer boundaries extended to infinity. Count smoothing is 0.5
-  per bin; 0.1 and 1.0 are sensitivity settings.
-- **Wasserstein distance:** raw numeric distribution distance, with
-  development-IQR scaling where available.
-- **Total variation distance:** categorical distribution change, including
-  missing values.
-- **Missingness and category coverage:** separate numeric missing-rate changes,
-  missingness flags and novel-category rates.
-- Numeric distributions are measured before imputation. Constant-reference
-  features use a dedicated change-from-constant percentage; unavailable
-  comparisons remain explicit.
+Reliability measures include:
 
-All 29 predictors were measured. The five selected signals used for linkage
-and candidate alerts are FICO, DTI and LTV distribution change, channel
-distribution change, and DTI missingness change.
+- **ROC-AUC:** ability to rank positive outcomes above negative outcomes.
+- **Average precision (AP):** precision–recall performance, using scikit-learn's average precision rather than trapezoidal PR-AUC.
+- **Brier score:** overall probability prediction error; it is not a calibration-only measure.
+- **Risk gap:** difference between mean predicted probability and observed event rate; its absolute value measures aggregate miscalibration.
+- **Calibration curves:** development-defined risk bins applied to later cohorts, with event counts and observed-rate uncertainty. Later companion analyses also report bin-dependent expected calibration error (ECE).
 
-### Model Reliability
+**Risk-gap convention:** The original Freddie evaluation (Notebook 11 and the corresponding Notebook 12 analysis) uses observed minus predicted risk. The companion and external analyses use predicted minus observed, where a positive value indicates overprediction. Convert signed values before comparing conventions; absolute gaps are unaffected. The repository includes a reporting-standardization script.
 
-- **ROC-AUC:** discrimination.
-- **Average precision (AP):** precision–recall performance, using scikit-learn's
-  average-precision implementation rather than trapezoidal PR-AUC.
-- **Brier score:** overall probability prediction error, interpreted with
-  event prevalence.
-- **Signed risk gap:** observed event rate minus mean predicted probability;
-  absolute risk gap describes the magnitude of that aggregate difference.
-- **Frozen-bin calibration:** development-defined risk bins applied unchanged
-  to later cohorts, with counts, events and Wilson intervals.
-- **Bootstrap uncertainty:** 1,000 loan-level resamples for half-year
-  reliability and subsequent changes from the descriptive 2018-H1 anchor.
+Half-year reliability and model comparisons use 1,000 loan-level bootstrap resamples where specified. Paired comparisons use the same evaluation loans and resampling indices. Report prevalence alongside AP and Brier score.
 
-Brier score is not a calibration-only measure. ECE, calibration slope/intercept
-and threshold-based precision/recall are not primary implemented results in
-this workflow.
+### Population drift and candidate warnings
 
-### Drift–Reliability Linkage and Candidate Alerts
+- Population Stability Index (PSI): fixed development decile bins, duplicate cuts removed, with count smoothing of 0.5 per bin and sensitivity settings of 0.1 and 1.0.
+- Wasserstein distance: numeric distribution change, with development-IQR scaling where available.
+- Total variation distance: categorical distribution change.
+- Separate missingness, novel-category and constant-reference checks.
 
-- Descriptive cohort plots and a complete exploratory Spearman-correlation
-  grid across five signals, four reliability outcomes, both models and both
-  population views.
-- Leave-one-cohort-out sensitivity, PSI smoothing sensitivity and
-  prevalence/time context.
-- Annual and quarterly sensitivity using directly calculated cohort metrics,
-  rather than averages of half-year distances or performance metrics.
-- Reliability-change uncertainty relative to each model's own 2018-H1 result.
-- Five fixed candidate alert cutoffs based on the maximum drift across the
-  six development half-years.
-- Exploratory alert evaluation across 11 later half-years, using three
-  illustrative deterioration sizes per metric and reporting hits, false
-  alarms, misses and correct non-alerts.
+Drift is measured before model imputation or category grouping. The Freddie warning analysis focuses on FICO, DTI and LTV distributions, channel distribution and DTI missingness.
 
-Candidate cutoffs were not optimized on evaluation outcomes. The deterioration
-sizes are illustrative candidates, not validated business tolerances.
+Spearman correlation, cohort plots, leave-one-cohort-out checks and annual/quarterly sensitivity describe associations with reliability. They do not establish causation or independent temporal replication.
 
-## Findings and Limits Through Notebook 12
+Candidate alert cutoffs are based on the maximum signal value in the six development half-years. The evaluation compares alerts against illustrative deterioration sizes and always-alert/never-alert benchmarks. The 2018-H1 reference is descriptive, not a business tolerance. The same general approach is applied to Fannie Mae using its own development distributions. The Fannie legacy minimum-disclosed FICO proxy is reported separately as a monitoring sensitivity, not a primary model input.
 
-Population drift does not consistently identify worsening model reliability.
-Associations depend on the signal, cohort and metric. Ranking performance and
-probability accuracy can move in different directions.
+### Retraining evaluation
 
-Candidate alerts did not demonstrate a dependable general-purpose warning
-rule. Frequent alerts captured deterioration but also produced false alarms;
-less frequent alerts could miss deterioration.
+The retraining experiments use January 2023 as the decision month and evaluate frozen and updated XGBoost models on the same separate 2023 loans. The target, relevant predictor definitions, model settings and fitted development preprocessing are held fixed within each comparison.
 
-These conclusions are exploratory:
+- **Policy A:** expand training using complete earlier cohorts that satisfy the specified label-readiness proxy. Freddie uses a termination-aware proxy; Fannie uses the conservative full-window version because terminal completion timing is not retained in its consolidated dataset.
+- **Policy B:** expand training using earlier individual loans whose full 24-month windows have elapsed and whose reporting proxies satisfy the decision-date requirement.
 
-- The 2018–2023 outcomes have already been examined and cannot be described
-  as an untouched warning-validation sample.
-- Historical predictor publication dates remain unverified. Model readiness
-  and outcome availability use timing proxies.
-- Repeated models, population views, metrics and signals do not add
-  independent temporal observations.
-- Overlapping 24-month outcome windows and shared economic conditions limit
-  temporal independence. Annual/quarterly agreement is sensitivity evidence,
-  not independent replication.
-- Bootstrap intervals are descriptive and pointwise. They do not capture
-  model-fitting uncertainty or all shared shocks and temporal dependence.
-- AP and Brier score require event-prevalence context.
-- Statistical direction does not establish practical importance, and an
-  uncertain change does not establish stable or harmless drift.
+These are retrospective timing reconstructions, not verified historical deployment schedules. The Fannie 3- and 6-month lag scenarios are feasibility audits, not additional fitted model comparisons. The 2023 results do not select the training policy.
 
-Verified historical warnings at cohort arrival, independent warning
-validation and operational lead time remain unestablished. Retraining and
-recalibration benefits have not been evaluated. No intervention benefit,
-cost saving or automatic retraining trigger is claimed.
+### Cross-agency evaluation
 
-## Remaining Work
+The original 29-feature Freddie models remain intact. Notebook 16 develops separate Freddie-trained Logistic Regression and XGBoost companion models using 22 shared primary predictors, plus a 24-feature FICO sensitivity specification. The initial external evaluation reports the latter as a sensitivity only; the main multi-year external evaluation uses the 22-feature models.
 
-### 1. Notebook 13: Retraining Comparison
+The Fannie retraining experiment separately fits a Fannie-only 2015–2017 XGBoost baseline and two Fannie-only expanding updates. This avoids confusing a change in training agency with the effect of retraining.
 
-Establish a defensible chronological design before fitting an updated model:
+## Main findings
 
-- Specify decision dates and information-availability assumptions.
-- Identify labels available for updating at each decision date.
-- Define candidate practical deterioration and improvement criteria.
-- Compare frozen and retrained XGBoost on the same separate, later
-  evaluation loans using the existing reliability metrics and uncertainty.
-- Preserve the original baseline models, target and feature definitions.
+### Population drift and model reliability
 
-Existing explored evaluation cohorts cannot become independent confirmation
-merely by defining a new comparison. Any reuse must be described as
-exploratory. Recalibration may be supplementary, but does not replace the
-POS-required retraining comparison when meaningful deterioration is observed.
+Borrower and loan characteristics changed across the study period. However, the Freddie analysis found that drift did not consistently correspond to worsening model reliability. Relationships varied by signal, time period and metric; discrimination and probability accuracy could move in different directions.
 
-### 2. Consolidate the Reusable Framework
+The Freddie-trained companion models could be applied to compatible Fannie Mae data without fitting on external evaluation outcomes. The multi-year evaluation showed time-varying reliability across both agencies. This supports transfer of the analytical workflow, not a claim of equivalent performance, fully interchangeable data or universal model portability.
 
-Organize the reviewed workflow into configurable components with dataset
-adapters and standardized outputs for input validation, population definition,
-reference cohorts, drift measurement, later reliability, timing-aware warning
-assessment and retraining comparison.
+### Early-warning signals
 
-The process should transfer to compatible datasets. Freddie-specific feature
-mappings, fitted models, reference distributions and numerical cutoffs must
-not be assumed portable. The framework must permit an **insufficient evidence**
-recommendation.
+The candidate rules did not establish a dependable general-purpose early-warning system. Frequent alerts captured some deterioration but also generated false alarms, while less frequent alerts could miss deterioration.
 
-### 3. Fannie Mae External Evaluation
+For the 11 evaluated half-years, the saved Notebook 12 and Notebook 20 alert counts are:
 
-Verify compatible features, outcomes and cohort coverage; apply the fixed
-workflow; and assess consistency of the main findings in the independent
-dataset. Document restrictions and differences explicitly.
+| Signal | Freddie Mac alerts | Fannie Mae alerts |
+|---|---:|---:|
+| Channel | 10 | 11 |
+| LTV distribution | 10 | 10 |
+| DTI distribution | 8 | 6 |
+| DTI missingness | 11 | 8 |
+| FICO distribution | 4 | 6 (proxy sensitivity) |
 
-### 4. Final Synthesis
+The Freddie counts come from the original primary study, not a controlled identical-predictor comparison with Fannie. Alert frequency alone does not establish warning quality. In Fannie's XGBoost Brier-worsening example (illustrative threshold 0.0025), channel alerted on every cohort, identifying all three deterioration cases but producing eight false alarms.
 
-Answer each submitted POS objective, separating observed findings,
-exploratory evidence, unresolved timing limitations and questions that could
-not be evaluated.
+### Retraining findings
 
-## Repository Structure and Reproduction
+The following pooled 2023 point estimates come from the saved results in Notebooks 13E and 21. Comparisons are within each agency, using the same evaluation loans within that agency.
 
-- `notebooks/01`–`12`: the analysis sequence described above.
-- `src/`: reusable origination, cohort, performance, modeling-dataset and
-  feature-engineering modules.
-- `freddie_population_audit.py`: population inclusion and timing audit.
-- `tests/`: modeling-dataset and feature-engineering tests.
-- `requirements.txt`: Python dependencies.
-- `data/raw/`, `data/interim/`, `data/processed/`: local data directories.
+| Study | XGBoost model | ROC-AUC ↑ | AP ↑ | Brier ↓ | Absolute risk gap ↓ |
+|---|---|---:|---:|---:|---:|
+| Freddie | Frozen | 0.7866 | 0.0593 | 0.01710 | 0.56 pp |
+| Freddie | Policy A | 0.7610 | 0.0535 | 0.02267 | 6.20 pp |
+| Freddie | Policy B | 0.7765 | 0.0561 | 0.02207 | 5.49 pp |
+| Fannie | Frozen | 0.6448 | 0.01986 | 0.01285 | 1.72 pp |
+| Fannie | Policy A | 0.6505 | 0.02117 | 0.02081 | 8.09 pp |
+| Fannie | Policy B | 0.6479 | 0.02073 | 0.02103 | 8.22 pp |
 
-Raw data, generated datasets, prediction files and model artifacts are
-excluded from Git. Obtain source data from the official providers under
-their access terms and run the notebooks in sequence with the expected
-local inputs.
+pp = percentage points. Higher ROC-AUC and AP are preferred; lower Brier score and absolute risk gap are preferred. Point estimates should be interpreted with the paired uncertainty results in the notebooks.
 
-Saved outputs embedded in committed notebooks can be inspected on GitHub
-without downloading the underlying data. Standalone generated CSV, JSON,
-Parquet, PDF and model files are not supplied by cloning this repository;
-they must be regenerated or provided separately under applicable data terms.
-Review bundles contain aggregate summaries rather than loan-level records.
+Neither tested Freddie retraining policy improved the overall 2023 reliability profile. The Fannie updates produced small increases in ranking point estimates but substantially worsened probability accuracy and overprediction. These results demonstrate why additional training data or improved ranking alone should not be treated as proof of improved reliability. They do not establish that all retraining methods are ineffective.
 
-## Reproducibility Principles
+## Conclusion and limitations
 
-- Preserve raw fields and document period-aware cleaning rules.
-- Keep target definitions and predictor contracts consistent across cohorts.
-- Fit preprocessing only on the applicable training population.
-- Keep identifiers and post-origination information outside model inputs.
-- Separate retrospective evaluation from historical information availability.
-- Do not use future or immature labels for historical update decisions.
-- Treat schema and disclosure changes separately from borrower-population drift.
-- Retain cohort event counts, prevalence, uncertainty and unavailable results.
-- Keep claims proportional to the available independent temporal evidence.
+The research supports a monitoring approach that combines population drift, observed model reliability, outcome availability and controlled intervention comparisons. Drift is a reason to investigate, not sufficient evidence to retrain. The tested updating policies did not deliver an overall reliability improvement, and the broad trade-off was observed again in the Fannie experiment.
 
-## Source Documentation
+The framework can be applied to compatible external data after schema, outcome and population checks. This is evidence of workflow transferability, not prospective validation of warning thresholds or a guarantee of generalization to every lender.
+
+Important limitations:
+
+- All analyses are retrospective. The complete development labels were not available in January 2018, and historical reporting proxies do not establish exact publication dates.
+- Target eligibility is reconstructed using observed histories; verified operational lead time and prospective alert performance are not established.
+- Evaluation cohorts were previously explored. Reusing them does not create independent confirmation.
+- There are relatively few temporal observations, overlapping 24-month outcome windows and shared economic conditions.
+- Loan-level bootstrap intervals are conditional on the fitted models and do not capture all temporal dependence, common shocks or training uncertainty.
+- AP and Brier scores depend on prevalence. Metric changes do not necessarily indicate the same type of degradation.
+- Agency-specific target definitions, acquisition coverage, product mix and predictor semantics differ. The FICO proxy is not certified equivalent; strict eligibility is a sensitivity analysis.
+- The tested January 2023 expanding updates are limited interventions. Rolling windows, recalibration, alternative settings and prospective decision rules require separate evaluation.
+- No validated business tolerance, automatic retraining trigger, economic benefit or causal agency effect is claimed.
+
+## Repository structure
+
+```text
+notebooks/       Research notebooks through milestone 21 and supporting audits
+src/             Reusable data preparation, feature and evaluation modules
+scripts/         Reporting and supporting utilities
+tests/           Automated validation tests
+docs/            Research and compatibility decision records
+data/raw/        Local provider data (not distributed)
+data/interim/    Local intermediate artifacts
+data/processed/  Local generated datasets, reports and model artifacts
+requirements.txt Python dependencies
+```
+
+## Reproducing the research
+
+### Environment setup
+
+Clone the repository and create a Python virtual environment. For Windows PowerShell:
+
+```powershell
+git clone https://github.com/arifa1405/mortgage-model-reliability.git
+cd mortgage-model-reliability
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+```
+
+Open the repository in VS Code or Jupyter and select the project virtual environment as the notebook kernel.
+
+### Data and execution
+
+1. Obtain Freddie Mac and Fannie Mae source files from the official providers under their data access terms. Use the file layouts and acquisition coverage described in the notebooks.
+2. Place the files in the local data directories expected by the notebook configuration cells. Adjust local paths as needed.
+3. Execute the Freddie data preparation, baseline development, reliability, drift and retraining notebooks in dependency order (01–13E).
+4. Execute the Fannie compatibility, dataset construction, companion-model and external analysis notebooks (14–21), following their saved-artifact dependencies. The multi-year construction uses the acquisition archives described in Notebook 18D and can require substantial disk space and processing time.
+5. Use the generated manifests and configuration cells to select the appropriate completed runs. Some notebooks intentionally require existing local artifacts or explicit path overrides rather than automatically selecting the newest run.
+
+Raw loan records, generated Parquet files, loan-level predictions and serialized models are not distributed through Git. Saved notebook outputs can be inspected on GitHub without rerunning the pipeline. Aggregate reports and standalone artifacts not tracked in Git must be regenerated locally. The requirements file specifies dependencies, but is not an exact environment lockfile.
+
+Notebook 13D does not currently contain embedded execution outputs; its comparison is incorporated in the saved Notebook 13E synthesis. A complete fresh reproduction requires the local data and artifacts and is separate from inspecting the committed results.
+
+## Source documentation
 
 - [Freddie Mac Single-Family Loan-Level Dataset General User Guide](https://www.freddiemac.com/fmac-resources/research/pdf/user_guide.pdf)
 - [Freddie Mac Release 47 disclosure changes](https://www.freddiemac.com/fmac-resources/research/pdf/disclosure-changes-summary.pdf)
 - [Freddie Mac historical disclosure changes](https://capitalmarkets.freddiemac.com/crt/docs/pdfs/historical-disclosure-changes.pdf)
+- [Fannie Mae Single-Family Loan Performance Data file layout and glossary (July 2024)](https://capitalmarkets.fanniemae.com/sites/capmrkt/files/2024-07/crt-file-layout-and-glossary.pdf)
+- [Fannie Mae disclosure enhancements](https://capitalmarkets.fanniemae.com/credit-risk-transfer/single-family-credit-risk-transfer/enhance-credit-risk-transfer-disclosures)
 
-## Current Status
-
-**Completed:** Freddie Mac preparation, baseline model development, frozen
-out-of-time reliability, retrospective drift–reliability analysis, temporal
-sensitivity, timing assessment and exploratory candidate-alert evaluation
-through Notebook 12.
-
-**Next:** design and evaluate the frozen-versus-retrained XGBoost comparison,
-consolidate the reusable framework, and conduct the compatible Fannie Mae
-external evaluation.
+The source documentation, compatibility audits and research literature informed the design. This repository records the completed empirical analysis through Notebook 21 and its supporting diagnostics.
