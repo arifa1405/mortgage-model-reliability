@@ -234,7 +234,7 @@ Open the repository in VS Code or Jupyter and select the project virtual environ
 
 Raw loan records, generated Parquet files, loan-level predictions and serialized models are not distributed through Git. Saved notebook outputs can be inspected on GitHub without rerunning the pipeline. Aggregate reports and standalone artifacts not tracked in Git must be regenerated locally. The requirements file specifies dependencies, but is not an exact environment lockfile.
 
-Notebook 13D does not currently contain embedded execution outputs; its comparison is incorporated in the saved Notebook 13E synthesis. A complete fresh reproduction requires the local data and artifacts and is separate from inspecting the committed results.
+Notebook 13D includes a clearly labeled archived-results section from the November 11, 2026 experiment, including reliability metrics, paired bootstrap comparisons and the calibration figure. These archived results are not newly executed cell outputs. Notebook 13E incorporates the same comparison in its final synthesis. A complete fresh reproduction requires the local data and artifacts and is separate from inspecting the committed results.
 
 ## Source documentation
 
